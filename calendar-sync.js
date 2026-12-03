@@ -10,7 +10,7 @@
   'use strict';
 
   /* >>>>> PASTE YOUR GOOGLE OAUTH CLIENT ID HERE (see setup steps) <<<<< */
-  const CLIENT_ID = 'PASTE_YOUR_CLIENT_ID.apps.googleusercontent.com';
+  const CLIENT_ID = '275449434614-eie31fcjc0ei85142ifsqb2c5avvk243.apps.googleusercontent.com';
   const TIMEZONE = 'Asia/Kolkata';
 
   const SCOPE = 'https://www.googleapis.com/auth/calendar';
