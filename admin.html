@@ -625,9 +625,7 @@ select.st-sel.lost{background:#e5e7eb;color:#555}
 
   /* ---------------- CONFIG ---------------- */
   const CONFIG = {
-    // Local-mode login (ignored in cloud mode). CHANGE THE PASSWORD before publishing.
-    adminUser: 'admin',
-    adminPass: 'thattekad2026',
+    // Sign-in is handled by Firebase only. No password is stored in this file.
     // Paste your Firebase web-app config here to enable shared cloud sync (see SETUP.md).
     FIREBASE: {
       apiKey: 'AIzaSyC11dvozqCPwf3xcodQ1YBNxwDzx6eVRJM',
@@ -955,19 +953,8 @@ select.st-sel.lost{background:#e5e7eb;color:#555}
       catch (err) { loginError(err.code === 'auth/network-request-failed' ? 'Network error. Check your connection.' : err.code === 'auth/too-many-requests' ? 'Too many attempts. Try again later.' : 'Invalid email or password.'); }
       return;
     }
-    let lock = {}; try { lock = JSON.parse(localStorage.getItem(KEY_LOCK)) || {}; } catch (x) { lock = {}; }
-    if (lock.until && lock.until > Date.now()) return loginError(`Too many attempts. Try again in ${Math.ceil((lock.until - Date.now()) / 60000)} min.`);
-    const [hu, hp, eu, ep] = await Promise.all([sha(u), sha(p), sha(CONFIG.adminUser), sha(CONFIG.adminPass)]);
-    if (hu === eu && hp === ep) {
-      localStorage.removeItem(KEY_LOCK);
-      localStorage.setItem(KEY_AUTH, JSON.stringify({ token: randToken(), expires: Date.now() + CONFIG.SESSION_HOURS * 3600e3 }));
-      $('loginError').classList.add('hidden'); $('loginPass').value = '';
-      enterApp();
-    } else {
-      const count = (lock.count || 0) + 1;
-      if (count >= CONFIG.MAX_LOGIN_ATTEMPTS) { localStorage.setItem(KEY_LOCK, JSON.stringify({ count: 0, until: Date.now() + CONFIG.LOCKOUT_MINUTES * 60000 })); loginError(`Too many attempts. Locked for ${CONFIG.LOCKOUT_MINUTES} minutes.`); }
-      else { localStorage.setItem(KEY_LOCK, JSON.stringify({ count, until: 0 })); loginError(`Invalid username or password. (${CONFIG.MAX_LOGIN_ATTEMPTS - count} attempts left)`); }
-    }
+    // Local (password-in-code) sign-in has been removed for security.
+    loginError('Secure sign-in is unavailable right now. Check your internet connection and reload the page.');
   }
   function showLogin() {
     appActive = false; Store.stop();
@@ -982,6 +969,14 @@ select.st-sel.lost{background:#e5e7eb;color:#555}
     $('loginScreen').classList.add('hidden'); $('appScreen').classList.remove('hidden');
     Store.start();
     renderSettingsInfo();
+    backupReminder(true);
+  }
+  function backupReminder(announce) {
+    let t = 0; try { t = Number(localStorage.getItem('tb_last_backup')) || 0; } catch (e) { /* ignore */ }
+    const days = t ? Math.floor((Date.now() - t) / 864e5) : null;
+    const old = days === null || days >= 7;
+    $('modeInfo').insertAdjacentHTML('beforeend', `<br><span style="color:${old ? 'var(--danger)' : 'var(--green-2)'}"><i class="fa-solid fa-shield-halved"></i> ${days === null ? 'No backup has been downloaded from this browser yet.' : 'Last backup downloaded ' + (days === 0 ? 'today' : days + ' day(s) ago') + '.'}${old ? ' Please download a full backup.' : ''}</span>`);
+    if (announce && old) setTimeout(() => toast('Backup reminder: download a full backup in Setup & Data', true), 1500);
   }
 
   /* ---------------- rendering: orchestration ---------------- */
@@ -1798,6 +1793,8 @@ select.st-sel.lost{background:#e5e7eb;color:#555}
   function backup() {
     const data = {}; COLS.forEach((c) => (data[c] = DB[c]));
     download(`thattekad-backup-${isoToday()}.json`, 'application/json', JSON.stringify({ app: 'thattekad-admin', version: 2, exported: new Date().toISOString(), data }, null, 2));
+    try { localStorage.setItem('tb_last_backup', String(Date.now())); } catch (e) { /* ignore */ }
+    renderSettingsInfo(); backupReminder(false);
     toast('Backup downloaded');
   }
   function restore(file) {
@@ -1965,7 +1962,7 @@ select.st-sel.lost{background:#e5e7eb;color:#555}
   'use strict';
 
   /* >>>>> PASTE YOUR GOOGLE OAUTH CLIENT ID HERE <<<<< */
-  const CLIENT_ID = '275449434614-eie31fcjc0ei85142ifsqb2c5avvk243.apps.googleusercontent.com';
+  const CLIENT_ID = 'PASTE_YOUR_CLIENT_ID.apps.googleusercontent.com';
   const TIMEZONE = 'Asia/Kolkata';
 
   const SCOPE = 'https://www.googleapis.com/auth/calendar';
