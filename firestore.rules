@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ONLY the admin account can read, edit or delete anything.
+    // >>> Replace the email below with the exact email you sign in with on the admin page. <<<
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['REPLACE_WITH_YOUR_ADMIN_EMAIL'];
+    }
+
+    // Enquiries from your public website: visitors may ADD one, never read or change.
+    match /bookings/{id} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isAdmin() || (
+        request.resource.data.size() < 30
+        && !('payments' in request.resource.data)
+        && !('total' in request.resource.data)
+        && (!('status' in request.resource.data)
+            || request.resource.data.status in ['Pending', 'pending', 'Enquiry'])
+      );
+    }
+
+    // Community sightings: visitors may submit (unapproved) and see only approved ones.
+    match /sightings/{id} {
+      allow read: if isAdmin() || resource.data.approved == true;
+      allow create: if isAdmin() || (
+        request.resource.data.size() < 30
+        && (!('approved' in request.resource.data) || request.resource.data.approved == false)
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // Everything else is private to the admin.
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
