@@ -6,7 +6,7 @@ service cloud.firestore {
     // >>> Replace the email below with the exact email you sign in with on the admin page. <<<
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email in ['REPLACE_WITH_YOUR_ADMIN_EMAIL'];
+        && request.auth.token.email in ['info@thattekadbirding.com'];
     }
 
     // Enquiries from your public website: visitors may ADD one, never read or change.
